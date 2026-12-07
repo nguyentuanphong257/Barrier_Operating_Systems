@@ -1,7 +1,7 @@
 #ifndef WORKER_HPP
 #define WORKER_HPP
 
-#include "barrier/Ibarrier.hpp"
+#include "barrier/IBarrier.hpp"
 #include "simulation/GameOfLife.hpp"
 
 class Worker {

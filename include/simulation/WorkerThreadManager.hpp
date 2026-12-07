@@ -1,7 +1,7 @@
 #ifndef WORKER_THREAD_MANAGER_HPP
 #define WORKER_THREAD_MANAGER_HPP
 
-#include "barrier/Ibarrier.hpp"
+#include "barrier/IBarrier.hpp"
 #include "simulation/GameOfLife.hpp"
 #include "simulation/Worker.hpp"
 
