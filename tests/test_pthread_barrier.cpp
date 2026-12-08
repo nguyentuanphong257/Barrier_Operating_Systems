@@ -3,6 +3,7 @@
 #include "barrier/central_counter_barrier.hpp"
 #include "barrier/sense_reversing_barrier.hpp"
 #include "barrier/std_barrier.hpp"
+#include "barrier/BarrierFactory.hpp"
 
 #include <iostream>
 #include <thread>
@@ -200,6 +201,87 @@ bool run_all_tests()
 }
 
 
+bool test_factory()
+{
+    const std::string types[] =
+    {
+        "pthread", "central", "sense", "std"
+    };
+
+    const std::string expected_names[] =
+    {
+        "PthreadBarrier",
+        "CentralCounterBarrier",
+        "SenseReversingBarrier",
+        "StdBarrier"
+    };
+
+    bool all_passed = true;
+
+    for (int i = 0; i < 4; i++)
+    {
+        auto barrier = BarrierFactory::create(
+            types[i], 4
+        );
+
+        bool result =
+            barrier != nullptr &&
+            barrier->name() == expected_names[i] &&
+            test_phases(*barrier, 4, 100);
+
+        std::cout << "TC07 | "
+                  << types[i] << " | "
+                  << (result ? "PASS" : "FAIL")
+                  << "\n";
+
+        all_passed &= result;
+    }
+
+    bool invalid_type_passed = false;
+
+    try
+    {
+        BarrierFactory::create("unknown", 4);
+    }
+    catch (const std::invalid_argument&)
+    {
+        invalid_type_passed = true;
+    }
+
+    std::cout << "TC07 | Invalid type | "
+              << (invalid_type_passed ? "PASS" : "FAIL")
+              << "\n";
+
+    all_passed &= invalid_type_passed;
+
+    const int invalid_counts[] = {0, -1};
+
+    for (const auto& type : types)
+    {
+        for (int n : invalid_counts)
+        {
+            bool result = false;
+
+            try
+            {
+                BarrierFactory::create(type, n);
+            }
+            catch (const std::invalid_argument&)
+            {
+                result = true;
+            }
+
+            std::cout << "TC07 | " << type
+                      << " | Invalid count: " << n
+                      << " | " << (result ? "PASS" : "FAIL")
+                      << "\n";
+
+            all_passed &= result;
+        }
+    }
+
+    return all_passed;
+}
 
 
 int main()
@@ -220,6 +302,9 @@ int main()
     std::cout << "\n===== STD BARRIER =====\n";
     result &= run_all_tests<StdBarrier>();
 
+    std::cout << "\n===== BARRIER FACTORY =====\n";
+    result &= test_factory();
+
     std::cout << "\nFinal result: "
               << (result ? "ALL TESTS PASSED"
                          : "TEST FAILED")
@@ -227,4 +312,3 @@ int main()
 
     return result ? 0 : 1;
 }
-
