@@ -1,5 +1,5 @@
 #include "Config.hpp"
-#include "barrier/PthreadBarrier.hpp"
+#include "barrier/BarrierFactory.hpp"
 #include "benchmark/Benchmark.hpp"
 #include "simulation/GameOfLife.hpp"
 #include "simulation/Visualization.hpp"
@@ -7,7 +7,6 @@
 #include <chrono>
 #include <iostream>
 #include <memory>
-#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <thread>
@@ -101,17 +100,9 @@ void validate_config(const Config& config) {
     }
 }
 
-std::unique_ptr<IBarrier> make_barrier(const std::string& type, int thread_count) {
-    if (type == "pthread") {
-        return std::make_unique<PthreadBarrier>(thread_count);
-    }
-    throw std::invalid_argument(
-        "Barrier '" + type + "' chua duoc tich hop. Hay dung --barrier pthread.");
-}
-
 void run_demo(const Config& config) {
-    auto barrier1 = make_barrier(config.barrier_type, config.thread_count);
-    auto barrier2 = make_barrier(config.barrier_type, config.thread_count);
+    auto barrier1 = BarrierFactory::create(config.barrier_type, config.thread_count);
+    auto barrier2 = BarrierFactory::create(config.barrier_type, config.thread_count);
 
     GameOfLife game(config.rows, config.cols);
     game.initialize_grid(config.seed);
@@ -145,8 +136,8 @@ void run_demo(const Config& config) {
 }
 
 void run_trace(const Config& config) {
-    auto barrier1 = make_barrier(config.barrier_type, config.thread_count);
-    auto barrier2 = make_barrier(config.barrier_type, config.thread_count);
+    auto barrier1 = BarrierFactory::create(config.barrier_type, config.thread_count);
+    auto barrier2 = BarrierFactory::create(config.barrier_type, config.thread_count);
 
     GameOfLife game(config.rows, config.cols);
     game.initialize_grid(config.seed);
@@ -195,7 +186,6 @@ void run_trace(const Config& config) {
 }
 
 void run_benchmark_mode(const Config& config, const std::string& output_path) {
-    // Do ban tuan tu 1 lan de tinh Speedup va Efficiency
     GameOfLife serial_game(config.rows, config.cols);
     serial_game.initialize_grid(config.seed);
     auto s_start = std::chrono::steady_clock::now();
@@ -214,11 +204,30 @@ void run_benchmark_mode(const Config& config, const std::string& output_path) {
             res.speedup = sp;
             res.efficiency = calculate_efficiency(sp, config.thread_count);
         }
-        std::cout << "[Run " << run_id << "/" << config.repeat_count << "] "
+        std::cout << "[" << config.barrier_type << " | N=" << config.thread_count
+                  << " | Run " << run_id << "/" << config.repeat_count << "] "
                   << "time=" << res.elapsed_sec << "s"
-                  << " | serial=" << serial_sec << "s"
                   << " | speedup=" << res.speedup.value_or(0.0) << "x"
                   << " | eff=" << res.efficiency.value_or(0.0) << "%\n";
+        results.push_back(res);
+    }
+
+    export_csv(output_path, results);
+    std::cout << "Da xuat ket qua CSV tai: " << output_path << "\n";
+}
+
+void run_barrier_benchmark_mode(const Config& config, const std::string& output_path) {
+    std::vector<BenchmarkResult> results;
+    results.reserve(static_cast<std::size_t>(config.repeat_count));
+
+    for (int run_id = 1; run_id <= config.repeat_count; ++run_id) {
+        BenchmarkResult res = run_barrier_benchmark(config);
+        res.run_id = run_id;
+        std::cout << "[" << config.barrier_type << " | N=" << config.thread_count
+                  << " | Run " << run_id << "/" << config.repeat_count << "] "
+                  << "time=" << res.elapsed_sec << "s"
+                  << " | overhead=" << res.overhead_us.value_or(0.0) << "us"
+                  << " | throughput=" << res.barrier_throughput.value_or(0.0) << " rounds/s\n";
         results.push_back(res);
     }
 
@@ -241,7 +250,7 @@ int main(int argc, char* argv[]) {
         } else if (config.mode == "benchmark") {
             run_benchmark_mode(config, output_path);
         } else if (config.mode == "barrier-benchmark") {
-            std::cout << "Che do barrier-benchmark se duoc lien ket khi Phong hoan thanh BarrierFactory.\n";
+            run_barrier_benchmark_mode(config, output_path);
         }
     } catch (const std::exception& ex) {
         std::cerr << "Error: " << ex.what() << "\n";
