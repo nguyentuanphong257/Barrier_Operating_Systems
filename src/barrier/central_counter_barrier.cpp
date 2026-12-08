@@ -1,4 +1,3 @@
-
 #include "barrier/central_counter_barrier.hpp"
 #include <stdexcept>
 
