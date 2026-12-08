@@ -2,6 +2,7 @@
 #include "barrier/PthreadBarrier.hpp"
 #include "barrier/central_counter_barrier.hpp"
 #include "barrier/sense_reversing_barrier.hpp"
+#include "barrier/std_barrier.hpp"
 
 #include <iostream>
 #include <thread>
@@ -200,6 +201,7 @@ bool run_all_tests()
 
 
 
+
 int main()
 {
     std::cout << "===== BARRIER TEST SUITE =====\n";
@@ -215,6 +217,9 @@ int main()
     std::cout << "\n===== SENSE REVERSING BARRIER =====\n";
     result &= run_all_tests<SenseReversingBarrier>();
 
+    std::cout << "\n===== STD BARRIER =====\n";
+    result &= run_all_tests<StdBarrier>();
+
     std::cout << "\nFinal result: "
               << (result ? "ALL TESTS PASSED"
                          : "TEST FAILED")
@@ -222,3 +227,4 @@ int main()
 
     return result ? 0 : 1;
 }
+
